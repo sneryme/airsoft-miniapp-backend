@@ -1,0 +1,54 @@
+version: "3.9"
+
+services:
+  api:
+    build:
+      context: ../api
+      dockerfile: Dockerfile
+    container_name: airsoft_api
+    env_file:
+      - ../.env
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ../api/src:/app/src
+    depends_on:
+      - db
+      - redis
+    networks:
+      - airsoft_net
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    container_name: airsoft_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-airsoft}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airsoft}
+      POSTGRES_DB: ${POSTGRES_DB:-airsoft}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - airsoft_pg_data:/var/lib/postgresql/data
+    networks:
+      - airsoft_net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: airsoft_redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - airsoft_redis_data:/data
+    networks:
+      - airsoft_net
+    restart: unless-stopped
+
+networks:
+  airsoft_net:
+    driver: bridge
+
+volumes:
+  airsoft_pg_data:
+  airsoft_redis_data:
